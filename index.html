@@ -88,7 +88,7 @@ model.addEventListener('model-loaded',()=>{
   ukuran=Math.max(s.x,s.y,s.z)||1; const k=1/ukuran;
   root.scale.setScalar(k); root.position.set(-c.x*k,-c.y*k,-c.z*k+s.z*k/2);
   for(const n in PART){const o=root.getObjectByName(n); if(!o) continue;
-    o.traverse(m=>{if(m.isMesh) m.material=m.material.clone()});
+    o.traverse(m=>{if(m.isMesh) {m.material=m.material.clone(); m.userData.e=m.material.emissive.getHex()}});
     obj[n]={o,awal:o.position.clone()};
     const b=document.createElement('button'); b.textContent=n; b.onclick=()=>tampil(n); $('#chips').append(b);
   }
@@ -103,7 +103,7 @@ addEventListener('error',e=>e.message&&status('Error: '+e.message+' (baris '+e.l
 
 function tampil(n){
   pilih=n; const p=PART[n];
-  for(const k in obj) obj[k].o.traverse(m=>m.isMesh&&m.material.emissive&&m.material.emissive.setHex(k===n?0x8a5a00:0));
+  for(const k in obj) obj[k].o.traverse(m=>m.isMesh&&m.material.emissive&&m.material.emissive.setHex(k===n?0x8a5a00:m.userData.e));
   $('#info').innerHTML=`<h2>${n}</h2><p>${p.fungsi}</p><dl>${Object.entries(p.spek).map(([a,b])=>`<dt>${a}</dt><dd>${b}</dd>`).join('')}</dl>`;
   $('#info').hidden=false;
   [...$('#chips').children].forEach(b=>b.classList.toggle('on',b.textContent===n));
