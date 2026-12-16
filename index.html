@@ -58,7 +58,7 @@ a-scene{position:fixed!important;top:0;left:0;width:100%;height:100%}
   <a-entity light="type: ambient; intensity: 1.2"></a-entity>
   <a-entity light="type: directional; intensity: 1.4" position="1 1 2"></a-entity>
   <a-entity id="target" mindar-image-target="targetIndex: 0">
-    <a-entity id="panggung" rotation="20 0 0"><a-entity id="model" class="klik" gltf-model="komputer.glb?v=2"></a-entity></a-entity>
+    <a-entity id="panggung" rotation="20 0 0"><a-entity id="model" class="klik" gltf-model="komputer.glb?v=3"></a-entity></a-entity>
   </a-entity>
 </a-scene>
 
@@ -77,7 +77,7 @@ const PART = {
  PSU:{fungsi:'Menyalurkan listrik ke komponen.',spek:{Daya:'650 W',Sertifikasi:'80+ Bronze'},arah:[.5,-.8,.8]}
 };
 const $=s=>document.querySelector(s), scene=$('a-scene'), target=$('#target'), model=$('#model');
-const obj={}; let pilih=null, bongkar=false, putar=false, sudut=0, muncul=0, terlihat=false, ukuran=1;
+let galat=''; const obj={}; let pilih=null, bongkar=false, putar=false, sudut=0, muncul=0, terlihat=false, ukuran=1;
 const status=t=>$('#atas').textContent=t;
 
 model.addEventListener('model-loaded',()=>{
@@ -90,16 +90,17 @@ model.addEventListener('model-loaded',()=>{
   for(const n in PART){const o=root.getObjectByName(n); if(!o) continue;
     o.traverse(m=>{if(m.isMesh) {m.material=m.material.clone(); m.userData.e=m.material.emissive.getHex()}});
     obj[n]={o,awal:o.position.clone()};
-    const b=document.createElement('button'); b.textContent=n; b.onclick=()=>tampil(n); $('#chips').append(b);
   }
 });
 model.addEventListener('model-error',e=>{
-  const lapor=m=>status('Model gagal dimuat: '+m), src=e.detail.src;
+  const lapor=m=>{galat='Model gagal dimuat: '+m;status(galat)}, src=e.detail.src;
   lapor('mencari penyebab…');
   try{ new AFRAME.THREE.GLTFLoader().load(src,()=>lapor('file terbaca, tetapi A-Frame gagal memakainya'),undefined,err=>lapor(err.message||err.type||String(err))); }
   catch(err){ lapor(err.message); }
 });
 addEventListener('error',e=>e.message&&status('Error: '+e.message+' (baris '+e.lineno+')'));
+
+for(const n in PART){const b=document.createElement('button'); b.textContent=n; b.onclick=()=>tampil(n); $('#chips').append(b)}
 
 function tampil(n){
   pilih=n; const p=PART[n];
@@ -130,7 +131,7 @@ scene.setAttribute('animasi','');
 
 $('#bongkar').onclick=e=>{bongkar=!bongkar;e.target.textContent=bongkar?'Rakit':'Bongkar';e.target.classList.toggle('on',bongkar)};
 $('#putar').onclick=e=>{putar=!putar;e.target.classList.toggle('on',putar)};
-target.addEventListener('targetFound',()=>{terlihat=true;muncul=0;$('#bidik').hidden=true;$('#bawah').hidden=false;status(Object.keys(obj).length?'Ketuk komponen atau pilih dari daftar.':'Marker terbaca. Model masih dimuat…')});
+target.addEventListener('targetFound',()=>{terlihat=true;muncul=0;$('#bidik').hidden=true;$('#bawah').hidden=false;status(galat||(Object.keys(obj).length?'Ketuk komponen atau pilih dari daftar.':'Marker terbaca. Model masih dimuat…'))});
 target.addEventListener('targetLost',()=>{terlihat=false;$('#bidik').hidden=false;status('Marker hilang. Arahkan kamera ke marker lagi.')});
 scene.addEventListener('arReady',()=>dispatchEvent(new Event('resize')));
 scene.addEventListener('arReady',()=>status('Arahkan kamera ke marker.'));
