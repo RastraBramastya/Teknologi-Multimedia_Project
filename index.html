@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="id"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Bedah Komputer AR</title>
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=IBM+Plex+Sans:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/aframe@1.5.0/dist/aframe-v1.5.0.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/mind-ar@1.2.5/dist/mindar-image-aframe.prod.js"></script>
+<style>
+:root{--board:#06302b;--gold:#e9b44c;--silk:#eef5ef;--line:#2b6a5c}
+*{box-sizing:border-box;margin:0}
+body{font-family:'IBM Plex Sans',sans-serif;color:var(--silk);overflow:hidden}
+h1,h2,button{font-family:'Chakra Petch',sans-serif}
+button{background:var(--board);color:var(--silk);border:1px solid var(--line);padding:11px 16px;border-radius:4px;font-size:15px}
+button.on,#mulai{background:var(--gold);color:var(--board);border-color:var(--gold)}
+button:focus-visible{outline:3px solid #fff}
+[hidden]{display:none!important}
+#intro{position:fixed;inset:0;z-index:20;padding:32px 24px;display:flex;flex-direction:column;justify-content:center;gap:20px;background:var(--board) repeating-linear-gradient(90deg,transparent 0 47px,#ffffff0a 47px 48px)}
+#intro h1{font-size:clamp(40px,12vw,72px);line-height:1}
+#intro ol{padding-left:20px;line-height:1.9}
+#mulai{font-size:18px;max-width:320px}
+#atas{position:fixed;z-index:10;top:0;left:0;right:0;padding:calc(12px + env(safe-area-inset-top)) 16px 12px;background:#06302bdd;font-size:14px}
+#bidik{position:fixed;z-index:5;width:64vw;max-width:340px;aspect-ratio:1;top:45%;left:50%;translate:-50% -50%;border:2px solid var(--gold);pointer-events:none;overflow:hidden}
+#bidik::after{content:"";position:absolute;left:0;right:0;height:2px;background:var(--gold);box-shadow:0 0 16px 4px var(--gold);animation:scan 2s ease-in-out infinite alternate}
+@keyframes scan{from{top:0}to{top:100%}}
+#bawah{position:fixed;z-index:10;left:0;right:0;bottom:0;padding:12px 12px calc(12px + env(safe-area-inset-bottom));display:grid;gap:8px}
+.baris{display:flex;gap:8px;overflow-x:auto}.baris button{flex:none}
+#info{background:#06302bf2;border-top:3px solid var(--gold);padding:14px;max-height:36vh;overflow:auto}
+#info h2{color:var(--gold);font-size:20px}
+#info p{font-size:14px;margin:4px 0 8px}
+#info dl{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;font-size:14px}
+#info dt{opacity:.65}
+@media(prefers-reduced-motion:reduce){#bidik::after{animation:none;top:50%}}
+</style></head><body>
+
+<div id="intro">
+  <h1>Bedah Komputer</h1>
+  <p>Lihat isi komputer dalam augmented reality dan kenali fungsi tiap komponennya.</p>
+  <ol><li>Izinkan akses kamera</li><li>Arahkan kamera ke marker</li><li>Ketuk komponen untuk melihat spesifikasi</li></ol>
+  <button id="mulai">Mulai scan</button>
+</div>
+<div id="atas" hidden role="status">Menyalakan kamera…</div>
+<div id="bidik" hidden></div>
+<div id="bawah" hidden>
+  <div id="info" hidden></div>
+  <div class="baris"><button id="bongkar">Bongkar</button><button id="putar">Putar</button></div>
+  <div class="baris" id="chips"></div>
+</div>
+
+<a-scene mindar-image="imageTargetSrc: assets/targets.mind; autoStart: false; uiScanning: no; uiLoading: no; uiError: no"
+  embedded renderer="colorManagement: true; alpha: true" vr-mode-ui="enabled: false" device-orientation-permission-ui="enabled: false"
+  cursor="rayOrigin: mouse" raycaster="objects: .klik">
+  <a-assets><a-asset-item id="pc" src="assets/komputer.glb"></a-asset-item></a-assets>
+  <a-camera position="0 0 0" look-controls="enabled: false"></a-camera>
+  <a-entity light="type: ambient; intensity: 1.2"></a-entity>
+  <a-entity light="type: directional; intensity: 1.4" position="1 1 2"></a-entity>
+  <a-entity id="target" mindar-image-target="targetIndex: 0">
+    <a-entity id="panggung" rotation="20 0 0"><a-entity id="model" class="klik" gltf-model="#pc"></a-entity></a-entity>
+  </a-entity>
+</a-scene>
+
+<script>
+// Kunci = nama object di dalam file GLB. arah = gerak saat dibongkar.
+const PART = {
+ Monitor:{fungsi:'Menampilkan gambar dari GPU.',spek:{Ukuran:'24 inci',Resolusi:'1920 × 1080',Refresh:'144 Hz'},arah:[-1,.5,0]},
+ Keyboard:{fungsi:'Perangkat input teks dan perintah.',spek:{Tipe:'Mekanik',Koneksi:'USB'},arah:[-.5,-.5,.8]},
+ Mouse:{fungsi:'Menggerakkan penunjuk di layar.',spek:{Sensor:'Optik',DPI:'6400'},arah:[0,-.5,1]},
+ Casing:{fungsi:'Melindungi komponen dan mengatur aliran udara.',spek:{Ukuran:'Mid tower ATX',Kipas:'3 × 120 mm'},arah:[.5,0,-1]},
+ Motherboard:{fungsi:'Papan yang menghubungkan semua komponen.',spek:{Soket:'AM5',Form:'ATX',Chipset:'B650'},arah:[0,0,-.4]},
+ CPU:{fungsi:'Otak komputer yang menjalankan instruksi.',spek:{Contoh:'Ryzen 5 7600',Inti:'6 inti, 12 thread',Boost:'5,1 GHz'},arah:[-.2,.8,1]},
+ RAM:{fungsi:'Memori sementara untuk program yang berjalan.',spek:{Kapasitas:'16 GB',Tipe:'DDR5',Kecepatan:'6000 MT/s'},arah:[.8,.8,.8]},
+ GPU:{fungsi:'Mengolah grafis.',spek:{Contoh:'RTX 4060',VRAM:'8 GB GDDR6'},arah:[0,0,1.4]},
+ SSD:{fungsi:'Menyimpan sistem operasi dan file.',spek:{Kapasitas:'1 TB',Tipe:'NVMe PCIe 4.0'},arah:[1,0,.8]},
+ PSU:{fungsi:'Menyalurkan listrik ke komponen.',spek:{Daya:'650 W',Sertifikasi:'80+ Bronze'},arah:[.5,-.8,.8]}
+};
+const $=s=>document.querySelector(s), scene=$('a-scene'), target=$('#target'), model=$('#model');
+const obj={}; let pilih=null, bongkar=false, putar=false, sudut=0, muncul=0, terlihat=false, ukuran=1;
+const status=t=>$('#atas').textContent=t;
+
+model.addEventListener('model-loaded',()=>{
+  const root=model.getObject3D('mesh');
+  const box=new AFRAME.THREE.Box3().setFromObject(root), s=box.getSize(new AFRAME.THREE.Vector3()), c=box.getCenter(new AFRAME.THREE.Vector3());
+  ukuran=Math.max(s.x,s.y,s.z); const k=1/ukuran;
+  root.scale.setScalar(k); root.position.set(-c.x*k,-c.y*k,-c.z*k+s.z*k/2);
+  for(const n in PART){const o=root.getObjectByName(n); if(!o) continue;
+    o.traverse(m=>{if(m.isMesh) m.material=m.material.clone()});
+    obj[n]={o,awal:o.position.clone()};
+    const b=document.createElement('button'); b.textContent=n; b.onclick=()=>tampil(n); $('#chips').append(b);
+  }
+});
+model.addEventListener('model-error',()=>status('Model gagal dimuat. Periksa assets/komputer.glb.'));
+
+function tampil(n){
+  pilih=n; const p=PART[n];
+  for(const k in obj) obj[k].o.traverse(m=>m.isMesh&&m.material.emissive&&m.material.emissive.setHex(k===n?0x8a5a00:0));
+  $('#info').innerHTML=`<h2>${n}</h2><p>${p.fungsi}</p><dl>${Object.entries(p.spek).map(([a,b])=>`<dt>${a}</dt><dd>${b}</dd>`).join('')}</dl>`;
+  $('#info').hidden=false;
+  [...$('#chips').children].forEach(b=>b.classList.toggle('on',b.textContent===n));
+}
+model.addEventListener('click',e=>{
+  if(!terlihat) return;
+  let o=e.detail.intersection&&e.detail.intersection.object;
+  while(o&&!PART[o.name]) o=o.parent;
+  if(o) tampil(o.name);
+});
+
+AFRAME.registerComponent('animasi',{tick(t,dt){
+  if(!terlihat) return;
+  muncul=Math.min(1,muncul+dt/900);
+  const e=1-Math.pow(1-muncul,3);
+  model.object3D.scale.setScalar(.01+e*.99);
+  model.object3D.position.z=Math.sin(t/600)*.02;
+  if(putar) sudut+=dt*.0006;
+  model.object3D.rotation.y=sudut+(1-e)*3;
+  for(const n in obj){const {o,awal}=obj[n], g=ukuran*(bongkar?.18:0)+(n===pilih?ukuran*.04:0), a=PART[n].arah;
+    o.position.lerp(new AFRAME.THREE.Vector3(awal.x+a[0]*g,awal.y+a[1]*g,awal.z+a[2]*g),Math.min(1,dt/150));}
+}});
+scene.setAttribute('animasi','');
+
+$('#bongkar').onclick=e=>{bongkar=!bongkar;e.target.textContent=bongkar?'Rakit':'Bongkar';e.target.classList.toggle('on',bongkar)};
+$('#putar').onclick=e=>{putar=!putar;e.target.classList.toggle('on',putar)};
+target.addEventListener('targetFound',()=>{terlihat=true;muncul=0;$('#bidik').hidden=true;$('#bawah').hidden=false;status('Ketuk komponen atau pilih dari daftar.')});
+target.addEventListener('targetLost',()=>{terlihat=false;$('#bidik').hidden=false;$('#bawah').hidden=true;status('Marker hilang. Arahkan kamera ke marker lagi.')});
+scene.addEventListener('arReady',()=>status('Arahkan kamera ke marker.'));
+scene.addEventListener('arError',()=>status('Kamera gagal dibuka. Izinkan akses kamera, pakai HTTPS, dan pastikan assets/targets.mind ada.'));
+$('#mulai').onclick=()=>{
+  const go=()=>scene.systems['mindar-image-system'].start();
+  $('#intro').hidden=true;$('#atas').hidden=false;$('#bidik').hidden=false;
+  scene.hasLoaded?go():scene.addEventListener('loaded',go);
+};
+</script></body></html>
