@@ -31,6 +31,8 @@ button:focus-visible{outline:3px solid #fff}
 #info dl{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;font-size:14px}
 #info dt{opacity:.65}
 @media(prefers-reduced-motion:reduce){#bidik::after{animation:none;top:50%}}
+a-scene{position:fixed!important;top:0;left:0;width:100%;height:100%}
+.a-enter-vr,.a-enter-ar{display:none!important}
 </style></head><body>
 
 <div id="intro">
@@ -79,8 +81,10 @@ const status=t=>$('#atas').textContent=t;
 
 model.addEventListener('model-loaded',()=>{
   const root=model.getObject3D('mesh');
+  const induk=root.parent; induk.remove(root); root.updateMatrixWorld(true);
   const box=new AFRAME.THREE.Box3().setFromObject(root), s=box.getSize(new AFRAME.THREE.Vector3()), c=box.getCenter(new AFRAME.THREE.Vector3());
-  ukuran=Math.max(s.x,s.y,s.z); const k=1/ukuran;
+  induk.add(root);
+  ukuran=Math.max(s.x,s.y,s.z)||1; const k=1/ukuran;
   root.scale.setScalar(k); root.position.set(-c.x*k,-c.y*k,-c.z*k+s.z*k/2);
   for(const n in PART){const o=root.getObjectByName(n); if(!o) continue;
     o.traverse(m=>{if(m.isMesh) m.material=m.material.clone()});
@@ -125,8 +129,9 @@ scene.setAttribute('animasi','');
 
 $('#bongkar').onclick=e=>{bongkar=!bongkar;e.target.textContent=bongkar?'Rakit':'Bongkar';e.target.classList.toggle('on',bongkar)};
 $('#putar').onclick=e=>{putar=!putar;e.target.classList.toggle('on',putar)};
-target.addEventListener('targetFound',()=>{terlihat=true;muncul=0;$('#bidik').hidden=true;$('#bawah').hidden=false;status('Ketuk komponen atau pilih dari daftar.')});
+target.addEventListener('targetFound',()=>{terlihat=true;muncul=0;$('#bidik').hidden=true;$('#bawah').hidden=false;status(`Ketuk komponen. [ukuran ${ukuran.toFixed(2)}, part ${Object.keys(obj).length}, kanvas ${scene.canvas.clientWidth}x${scene.canvas.clientHeight}]`)});
 target.addEventListener('targetLost',()=>{terlihat=false;$('#bidik').hidden=false;$('#bawah').hidden=true;status('Marker hilang. Arahkan kamera ke marker lagi.')});
+scene.addEventListener('arReady',()=>dispatchEvent(new Event('resize')));
 scene.addEventListener('arReady',()=>status('Arahkan kamera ke marker.'));
 scene.addEventListener('arError',()=>status('Kamera gagal dibuka. Izinkan akses kamera, pakai HTTPS, dan pastikan targets.mind ada.'));
 $('#mulai').onclick=()=>{
